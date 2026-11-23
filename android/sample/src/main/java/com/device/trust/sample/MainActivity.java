@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     private final ArrayList<TextView> tabs=new ArrayList<>();
     private String token="",appId=BuildConfig.DEMO_APP_ID,platform="",eventId="",reportId="";
     private JSONObject challenge,report;
-    private CheckBox consent,location;
+    private CheckBox consent,location,lite;
     private EditText service;
     private TextView status,score,level,summary,businessStatus,businessScore;
     private LinearLayout factors,businessHits;
@@ -80,6 +80,7 @@ public class MainActivity extends Activity {
         LinearLayout actions=card(page);
         consent=new CheckBox(this);consent.setText("同意设备与网络信息采集");actions.addView(consent);
         location=new CheckBox(this);location.setText("包含位置信息");actions.addView(location);
+        lite=new CheckBox(this);lite.setText("轻量采集（不扫描端口和风险应用）");actions.addView(lite);
         location.setOnCheckedChangeListener((view,checked)->{if(checked)requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},1);});
         button(actions,"更新设备档案",()->{if(!consent.isChecked()){show("请先同意采集");return;}initializeDevice();});
         button(actions,"刷新风险分",()->task(this::loadRisk));
@@ -140,7 +141,7 @@ public class MainActivity extends Activity {
     }
 
     private void initializeDevice(){boolean includeLocation=location.isChecked();task(()->{
-        DeviceTrustClient.initialize(this,new DeviceTrustClient.Config(BuildConfig.DEMO_APP_ID,BuildConfig.DEMO_URL,BuildConfig.SERVER_PINS),true,(ctx,data)->{
+        DeviceTrustClient.initialize(this,new DeviceTrustClient.Config(BuildConfig.DEMO_APP_ID,BuildConfig.DEMO_URL,BuildConfig.SERVER_PINS).scanPorts(!lite.isChecked()).checkRiskApps(!lite.isChecked()),true,(ctx,data)->{
             RootBeerCollector.collect(ctx,data,true);
             EnvironmentCollector.collect(ctx,data,true,EnvironmentCollector.Collection.WIFI,EnvironmentCollector.Collection.CELL);
             if(includeLocation)EnvironmentCollector.collect(ctx,data,true,EnvironmentCollector.Collection.LOCATION);
@@ -177,7 +178,7 @@ public class MainActivity extends Activity {
             JSONObject prepared=post("/prepare",token,new JSONObject().put("type",kind).put("keyId",keyId));
             eventId=prepared.getString("eventId");challenge=prepared.getJSONObject("challenge");reportId="";
             report=DeviceTrust.collect(this,new DeviceTrust.Options(appId,true),true);
-            ResourceCollector.collect(this,report,true);
+            ResourceCollector.collect(this,report,true,!lite.isChecked(),!lite.isChecked());
             if(includeLocation)EnvironmentCollector.collect(this,report,true,EnvironmentCollector.Collection.WIFI,EnvironmentCollector.Collection.CELL,EnvironmentCollector.Collection.LOCATION);
             RootBeerCollector.collect(this,report,true);
             sendReport();finishBusiness();

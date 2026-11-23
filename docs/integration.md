@@ -1,4 +1,4 @@
-# 业务服务端接入 · 0.7.6
+# 业务服务端接入 · 0.7.12
 
 本文写给接入 DeviceTrust 的业务后端：App 怎样把设备交给风控，后端怎样查询设备环境、评估业务事件，以及同一开发者的多个 App 怎样关联到同一台手机。
 
@@ -51,6 +51,17 @@ App 启动（用户同意后）
    ```
 5. 如需基站、定位与网络的交叉校验，App 取得定位权限后调用 `EnvironmentCollector.collect(..., CELL, LOCATION)`。没有授权时这些规则不参与评分，不会误判。
 
+6. 证书 pin：`Config` 的 pins 同时用于你的 businessUrl 和平台 API，证书链中任一证书的 SPKI 命中即通过。建议同时 pin 签发 CA（中间证书与根证书），只 pin 叶子证书会在证书换密钥续签后连不上。平台当前证书链：叶子 `AU7LGDAFJUgs4HkcpRf1O7/6OU9avVMvle6wTsAK5m4=`，TrustAsia DV TLS RSA CA 2024 `X4AGLwdqSLcL//rYNWWFtfT1CnCt94N7jSHB6cabFBU=`，TrustAsia TLS RSA Root CA `ViiHLiRf5mFIuAut6snED2JS5kL6lZWuzks+ili4/UY=`。你自己后端的证书链要一并计入。
+7. 轻量采集（0.7.12 起）：娱乐、工具类应用不需要完整检测时，可以关掉本机端口扫描（约 2 秒）和风险应用名单：
+
+   ```java
+   DeviceTrustClient.Config config = new DeviceTrustClient.Config(appId, businessUrl, pins)
+       .scanPorts(false)        // 不扫描 127.0.0.1 端口：Frida、调试端口、局域网暴露端口规则不再参与评分
+       .checkRiskApps(false);   // 不查询风险应用名单：风险应用规则不再参与评分
+   ```
+
+   关闭的项目上报为“未开启”，对应规则不加分，也不会误判。ANDROID_ID 与 Widevine 摘要不能在启动登记中关闭：它们是卸载重装后认回同一 deviceId 的依据（6.3）。
+
 SDK 采集内容（隐私政策需写明“用于安全风控”）：设备与系统参数、ANDROID_ID、指定风险应用是否安装（固定名单，不读取应用列表）、无障碍服务状态、本机监听端口号、网络类型与运营商；授权后包括基站与定位。
 
 ## 4. 接口
@@ -76,7 +87,9 @@ POST /v1/challenges
 
 返回给 App 的内容：`{"appId": "APP_ID", "platformUrl": "https://devicetrust-sdk-api.lingzidev.com", "challenge": <挑战响应>}`。
 
-这个接口是公开的，只能用来登记设备，不发放任何业务授权，需要限制访问频率。Go 参考实现见 `internal/platform/startup.go`。
+这个接口是公开的，只能用来登记设备，不发放任何业务授权，需要限制访问频率。
+
+要用 `/v1/verdicts` 核对启动登记的结果时，后端需要当时的 eventId 和 accountId：可以在 prepare 时按 installationId 保存 eventId，App 登记后把 `reportId` 和 installationId 交回（0.7.12 起 `initialize` 的返回值带 `installationId`，也可调用 `DeviceTrust.installationId(context)`）。App 交回的值不需要信任：与报告不匹配时平台返回 403。Go 参考实现见 `internal/platform/startup.go`。
 
 ### 4.2 业务挑战：`POST /v1/challenges`
 

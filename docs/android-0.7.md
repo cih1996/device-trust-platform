@@ -69,6 +69,12 @@
 |---|---|
 | `drmId` | `MediaDrm(Widevine).getPropertyByteArray(PROPERTY_DEVICE_UNIQUE_ID)` 的 SHA-256，不需要权限，原值不离开手机；与 ANDROID_ID 同受 `includeAndroidId` 控制。平台用它在重装后找回原 deviceId |
 
+## 0.7.12 新增
+
+- `DeviceTrustClient.Config.scanPorts(false)`：不做本机端口扫描，`integrityNative` 中不带 `ports`。
+- `DeviceTrustClient.Config.checkRiskApps(false)`：不查询风险应用名单，`riskApps` 上报为 `disabled`。
+- `DeviceTrust.installationId(context)`；`initialize` 的返回值增加 `installationId`。
+
 ## 构建
 
 Linux 可直接构建：`scripts/build-native.sh <NDK 23.1.7779620> <xollvm v0.12.0 Linux LLVM22>`，产物与 Windows 脚本一致。

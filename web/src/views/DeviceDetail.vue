@@ -125,7 +125,7 @@ const tooling = computed(() => {
     ['Monkey 模式', auto?.monkey],
     ['Xposed 类', listText(hooks?.classes)],
     ['注入代码', listText(n?.injectedCode)],
-    ['本地监听端口', ports ? (ports.count ? ports.loopback.join('、') + (ports.count > ports.loopback.length ? ' 等 ' + ports.count + ' 个' : '') : '无') : null],
+    ['本地监听端口', ports ? (ports.count ? ports.loopback.join('、') + (ports.count > ports.loopback.length ? ' 等 ' + ports.count + ' 个' : '') : '无') : n ? '未开启' : null],
     ['Frida 端口', listText(ports?.frida)],
     ['局域网可访问端口', listText(ports?.exposed)],
     ['端口扫描耗时', ports ? ports.scanMillis + ' ms' : null],

@@ -30,13 +30,15 @@ final class RiskCollector {
     private static final String[] HOOK_CLASSES={"de.robv.android.xposed.XposedBridge","de.robv.android.xposed.XposedHelpers","top.canyie.pine.Pine","com.swift.sandhook.SandHook"};
     private static final String[] HOOK_FRAMES={"xposed","lsposed","lsphooker","edxp","sandhook","top.canyie.pine","com.saurik.substrate"};
 
-    static void collect(Context context,JSONObject signals) throws Exception {
-        PackageManager pm=context.getPackageManager();
-        JSONArray installed=new JSONArray();
-        for(String name:RISK_PACKAGES){
-            try{pm.getPackageInfo(name,0);installed.put(name);}catch(PackageManager.NameNotFoundException absent){/* absent or hidden */}
-        }
-        put(signals,"riskApps",new JSONObject().put("installed",installed).put("checked",RISK_PACKAGES.length));
+    static void collect(Context context,JSONObject signals,boolean riskApps) throws Exception {
+        if(riskApps){
+            PackageManager pm=context.getPackageManager();
+            JSONArray installed=new JSONArray();
+            for(String name:RISK_PACKAGES){
+                try{pm.getPackageInfo(name,0);installed.put(name);}catch(PackageManager.NameNotFoundException absent){/* absent or hidden */}
+            }
+            put(signals,"riskApps",new JSONObject().put("installed",installed).put("checked",RISK_PACKAGES.length));
+        } else signals.put("riskApps",new JSONObject().put("status","disabled").put("reason","turned off by the host app"));
 
         AccessibilityManager accessibility=(AccessibilityManager)context.getSystemService(Context.ACCESSIBILITY_SERVICE);
         JSONArray services=new JSONArray();

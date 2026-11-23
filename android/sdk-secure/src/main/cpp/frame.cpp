@@ -130,7 +130,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm,void*) {
         {(char*)"protect",(char*)"(I[B[B[B[B[BLjava/security/PrivateKey;)[B",(void*)protect},
         {(char*)"pinMatches",(char*)"([B[B)Z",(void*)pinMatches},
         {(char*)"resources",(char*)"()Ljava/lang/String;",(void*)resources},
-        {(char*)"integrity",(char*)"()Ljava/lang/String;",(void*)integrity}
+        {(char*)"integrity",(char*)"(Z)Ljava/lang/String;",(void*)integrity}
     };
     return env->RegisterNatives(cls,methods,4)==0?JNI_VERSION_1_6:JNI_ERR;
 }

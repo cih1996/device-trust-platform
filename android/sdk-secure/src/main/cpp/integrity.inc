@@ -207,7 +207,7 @@ static int addressScope(const struct sockaddr* addr){
     if(b[0]==0xfe&&(b[1]&0xc0)==0x80)return SCOPE_LINKLOCAL;if((b[0]&0xfe)==0xfc)return SCOPE_PRIVATE;return SCOPE_PUBLIC;
 }
 
-OBF static jstring integrity(JNIEnv* env,jclass){
+OBF static jstring integrity(JNIEnv* env,jclass,jboolean scanPorts){
     if(env->EnsureLocalCapacity(256)<0)return nullptr;
     jobject json=construct(env,"org/json/JSONObject","()V");NEED(json);
     jobject errors=construct(env,"org/json/JSONObject","()V");NEED(errors);
@@ -296,7 +296,10 @@ OBF static jstring integrity(JNIEnv* env,jclass){
 
     // Local listeners: Frida answers its own handshake; a listener also reachable on the
     // device's own network address is exposed to the LAN (remote control, debug bridges).
-    jobject ports=construct(env,"org/json/JSONObject","()V");NEED(ports);
+    // The host can switch the scan off; "ports" is then left out of the result.
+    jobject ports=nullptr;
+    if(scanPorts){
+    ports=construct(env,"org/json/JSONObject","()V");NEED(ports);
     jobject open=construct(env,"org/json/JSONArray","()V");NEED(open);
     jobject frida=construct(env,"org/json/JSONArray","()V");NEED(frida);
     jobject exposed=construct(env,"org/json/JSONArray","()V");NEED(exposed);
@@ -317,6 +320,7 @@ OBF static jstring integrity(JNIEnv* env,jclass){
     call(env,ports,"put","(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",env->NewStringUTF("frida"),frida);
     call(env,ports,"put","(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",env->NewStringUTF("exposed"),exposed);
     if(env->ExceptionCheck())return nullptr;
+    }
 
     file=fopen("/proc/self/attr/current","r");
     if(file){char context[256]={0};if(fgets(context,sizeof(context),file)){context[strcspn(context,"\r\n")]=0;jsonText(env,json,"selinuxContext",context);}fclose(file);}
@@ -329,10 +333,10 @@ OBF static jstring integrity(JNIEnv* env,jclass){
     call(env,json,"put","(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",env->NewStringUTF("hookThreads"),threads);
     call(env,json,"put","(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",env->NewStringUTF("emulator"),emulator);
     call(env,json,"put","(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",env->NewStringUTF("injectedCode"),injected);
-    call(env,json,"put","(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",env->NewStringUTF("ports"),ports);
+    if(ports)call(env,json,"put","(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",env->NewStringUTF("ports"),ports);
     call(env,json,"put","(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",env->NewStringUTF("errors"),errors);
     return (jstring)call(env,json,"toString","()Ljava/lang/String;");
 }
 #else
-static jstring integrity(JNIEnv* env,jclass){error(env,"native integrity collection requires Android");return nullptr;}
+static jstring integrity(JNIEnv* env,jclass,jboolean){error(env,"native integrity collection requires Android");return nullptr;}
 #endif

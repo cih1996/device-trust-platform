@@ -7,7 +7,10 @@ import SwiftUI
 enum Demo {
     static let appId = "d9235deaa49a812797ce7978780925889a232da958183d6a"
     static let business = URL(string: "https://devicetrust-sdk-api.lingzidev.com/demo")!
-    static let pins = ["AU7LGDAFJUgs4HkcpRf1O7/6OU9avVMvle6wTsAK5m4="]
+    // Leaf, TrustAsia DV TLS RSA CA 2024 and TrustAsia TLS RSA Root CA: a renewal or a
+    // new key from the same CA keeps working.
+    static let pins = ["AU7LGDAFJUgs4HkcpRf1O7/6OU9avVMvle6wTsAK5m4=", "X4AGLwdqSLcL//rYNWWFtfT1CnCt94N7jSHB6cabFBU=",
+                       "ViiHLiRf5mFIuAut6snED2JS5kL6lZWuzks+ili4/UY="]
     static let password = Bundle.main.object(forInfoDictionaryKey: "DTPDemoPassword") as? String ?? ""
     static let console = "https://devicetrust-console.lingzidev.com/"
     static let consoleAccount = "demo-ios", consolePassword = "zhiheng2026"

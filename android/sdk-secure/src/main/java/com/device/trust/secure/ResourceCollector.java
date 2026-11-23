@@ -24,7 +24,9 @@ import java.security.MessageDigest;
 public final class ResourceCollector {
     private ResourceCollector(){}
     public static final String[] PACKAGES={"android","com.android.settings","com.android.systemui","com.miui.securitycenter","com.miui.home","com.xiaomi.market","com.huawei.hwid","com.huawei.appmarket","com.heytap.market","com.oplus.safecenter","com.bbk.appstore","com.bbk.launcher2","com.hihonor.appmarket","com.hihonor.id","com.coloros.safecenter"};
-    public static void collect(Context context,JSONObject report,boolean consent) throws Exception {
+    public static void collect(Context context,JSONObject report,boolean consent) throws Exception {collect(context,report,consent,true,true);}
+    /** scanPorts: loopback TCP port scan with Frida probe; riskApps: the fixed risk-app lookup. */
+    public static void collect(Context context,JSONObject report,boolean consent,boolean scanPorts,boolean riskApps) throws Exception {
         if(!consent)throw new IllegalStateException("Consent required before collecting resources");
         JSONObject signals=report.getJSONObject("signals");
         ActivityManager.MemoryInfo memory=new ActivityManager.MemoryInfo();
@@ -32,7 +34,7 @@ public final class ResourceCollector {
         JSONObject java=new JSONObject().put("brand",Build.BRAND).put("manufacturer",Build.MANUFACTURER).put("model",Build.MODEL).put("device",Build.DEVICE).put("hardware",Build.HARDWARE).put("board",Build.BOARD).put("product",Build.PRODUCT).put("supportedAbis",new JSONArray(Build.SUPPORTED_ABIS)).put("memoryBytes",memory.totalMem).put("availableCores",Runtime.getRuntime().availableProcessors());
         if(Build.VERSION.SDK_INT>=31)java.put("socModel",Build.SOC_MODEL).put("socManufacturer",Build.SOC_MANUFACTURER);
         put(signals,"resourceJava",java);put(signals,"resourceNative",new JSONObject(NativeFrame.resources()));
-        put(signals,"integrityNative",new JSONObject(NativeFrame.integrity()));
+        put(signals,"integrityNative",new JSONObject(NativeFrame.integrity(scanPorts)));
         put(signals,"osInfo",new JSONObject().put("release",Build.VERSION.RELEASE).put("sdk",Build.VERSION.SDK_INT).put("patch",Build.VERSION.SECURITY_PATCH).put("buildId",Build.ID).put("display",Build.DISPLAY).put("type",Build.TYPE).put("tags",Build.TAGS).put("bootloader",Build.BOOTLOADER).put("uptimeMillis",SystemClock.elapsedRealtime()).put("bootEpochMillis",System.currentTimeMillis()-SystemClock.elapsedRealtime()));
         put(signals,"memory",new JSONObject().put("totalBytes",memory.totalMem).put("availableBytes",memory.availMem).put("lowMemory",memory.lowMemory));
         StatFs storage=new StatFs(Environment.getDataDirectory().getPath());put(signals,"storage",new JSONObject().put("totalBytes",storage.getTotalBytes()).put("availableBytes",storage.getAvailableBytes()).put("scope","data_partition"));
@@ -55,7 +57,7 @@ public final class ResourceCollector {
             packages.put(item);
         }
         put(signals,"systemPackages",packages);
-        RiskCollector.collect(context,signals);
+        RiskCollector.collect(context,signals,riskApps);
         @SuppressWarnings("deprecation") PackageInfo own=pm.getPackageInfo(context.getPackageName(),Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES);
         @SuppressWarnings("deprecation") Signature[] ownSignatures=Build.VERSION.SDK_INT>=28?own.signingInfo.getApkContentsSigners():own.signatures;
         JSONArray ownDigests=new JSONArray();for(Signature signature:ownSignatures)ownDigests.put(hex(MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())));
