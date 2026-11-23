@@ -61,3 +61,10 @@ API 证书公钥若变化，须先发布包含新旧 SPKI pin 的 App/业务配�
 - 令牌：`/etc/devicetrust/opencellid.token`（root:devicetrust 0640），不要提交到仓库。
 - 更新：`devicetrust-cells.timer` 每月运行 `cell-sync`，下载后用平台同一解析器校验；条数不足上一版一半时保留上一版。成功后重启平台服务以加载新表。
 - 手动更新：`sudo systemctl start devicetrust-cells.service`；查看结果：`journalctl -u devicetrust-cells`。
+
+## 硬件证明吊销列表
+
+平台要求 `/var/lib/devicetrust/trust/attestation-status.json` 在 24 小时内更新过，否则所有 Android 硬件证明降为 `signature_only`（issue `unverified`）。服务器连不上 android.googleapis.com，`devicetrust-trust.timer` 每天超时失败，所以改由一台能访问 Google 的机器拉取后推送：
+
+- 服务器：`deploy/trust-install.sh` 安装为 `/usr/local/bin/devicetrust-trust-install`（root 755），从 stdin 读 tar.gz，校验后原子替换，根证书变化时重启平台。
+- 推送端：`scripts/push-trust.sh <trust-sync> <ssh key> <known_hosts> ubuntu@43.142.123.26`，建议每 6 小时一次。
