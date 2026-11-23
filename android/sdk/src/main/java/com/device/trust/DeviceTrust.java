@@ -51,6 +51,15 @@ public final class DeviceTrust {
         }
     }
 
+    /**
+     * The installation ID sent to {@code /device/prepare}, or "" before the
+     * first collection. The business backend derives the startup accountId
+     * ("guest:" + SHA-256 of it) to query the startup verdict.
+     */
+    public static String installationId(Context context) {
+        return context.getApplicationContext().getSharedPreferences("device_trust", Context.MODE_PRIVATE).getString("installation_id", "");
+    }
+
     /** Call only after the host has obtained consent for this collection. */
     public static JSONObject collect(Context context, Options options, boolean consentGranted) throws JSONException, IOException {
         if (!consentGranted) throw new IllegalStateException("Consent required before collecting device signals");

@@ -24,7 +24,7 @@ public final class DeviceTrustClient {
   JSONObject input=new JSONObject().put("appId",config.appId).put("installationId",report.getString("installationId")).put("keyId",SecureReporter.keyId(context,config.appId));
   JSONObject prepared=PinnedHttp.post(config.businessUrl+"/device/prepare",config.pins,null,"application/json",input.toString().getBytes(StandardCharsets.UTF_8));
   if(!config.appId.equals(prepared.getString("appId")))throw new java.security.GeneralSecurityException("bootstrap app mismatch");
-  return SecureReporter.upload(context,prepared.getString("platformUrl"),config.pins,prepared.getJSONObject("challenge"),report);
+  return SecureReporter.upload(context,prepared.getString("platformUrl"),config.pins,prepared.getJSONObject("challenge"),report).put("installationId",report.getString("installationId"));
  }
  public static String deviceId(Context context,String appId){return SecureReporter.deviceId(context,appId);}
 }
