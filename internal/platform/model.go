@@ -1,6 +1,10 @@
 package platform
 
-import "time"
+import (
+	"encoding/json"
+	"fmt"
+	"time"
+)
 
 type App struct {
 	ID        string       `json:"id"`
@@ -12,11 +16,61 @@ type App struct {
 	Policy    *Policy      `json:"policy,omitempty"`
 	Security  *AppSecurity `json:"security,omitempty"`
 }
+
+// Signal is one collected item of a report. A decoded signal keeps its value
+// as raw JSON and parses it only when read through Get: the console scans
+// every stored report, and parsing all values (sensor and package lists
+// above all) took over a gigabyte. Value is only for building signals in
+// code; read values with Get.
 type Signal struct {
-	Status string `json:"status"`
-	Value  any    `json:"value,omitempty"`
-	Reason string `json:"reason,omitempty"`
+	Status string
+	Value  any
+	Reason string
+	raw    json.RawMessage
 }
+
+type signalJSON struct {
+	Status string          `json:"status"`
+	Value  json.RawMessage `json:"value,omitempty"`
+	Reason string          `json:"reason,omitempty"`
+}
+
+// Get returns the signal's value, parsing it if the signal was decoded.
+func (s Signal) Get() any {
+	if s.raw == nil {
+		return s.Value
+	}
+	var v any
+	if err := json.Unmarshal(s.raw, &v); err != nil {
+		panic(fmt.Sprintf("signal value no longer parses: %v", err)) // it parsed as part of the report
+	}
+	return v
+}
+
+func (s *Signal) UnmarshalJSON(b []byte) error {
+	var j signalJSON
+	if err := json.Unmarshal(b, &j); err != nil {
+		return err
+	}
+	*s = Signal{Status: j.Status, Reason: j.Reason}
+	if len(j.Value) > 0 && string(j.Value) != "null" {
+		s.raw = j.Value
+	}
+	return nil
+}
+
+func (s Signal) MarshalJSON() ([]byte, error) {
+	j := signalJSON{Status: s.Status, Reason: s.Reason, Value: s.raw}
+	if s.raw == nil && s.Value != nil {
+		b, err := json.Marshal(s.Value)
+		if err != nil {
+			return nil, err
+		}
+		j.Value = b
+	}
+	return json.Marshal(j)
+}
+
 type Report struct {
 	Purpose        string              `json:"purpose,omitempty"`
 	Resources      *ResourceAssessment `json:"resources,omitempty"`
@@ -64,19 +118,19 @@ func evaluate(e *Event, r Report, history []Event) {
 }
 
 func evaluateDevice(e *Event, r Report, history []Event, add func(int, string)) {
-	if s := r.Signals["debugger"]; s.Status == "available" && s.Value == true {
+	if s := r.Signals["debugger"]; s.Status == "available" && s.Get() == true {
 		add(15, "debugger")
 	}
-	if s := r.Signals["emulatorHint"]; s.Status == "available" && s.Value == true {
+	if s := r.Signals["emulatorHint"]; s.Status == "available" && s.Get() == true {
 		add(20, "emulator_hint")
 	}
-	if s := r.Signals["vpn"]; s.Status == "available" && s.Value == true {
+	if s := r.Signals["vpn"]; s.Status == "available" && s.Get() == true {
 		add(5, "vpn")
 	}
-	if r.Package != "" && r.Signals["expectedPackage"].Value == false {
+	if r.Package != "" && r.Signals["expectedPackage"].Get() == false {
 		add(30, "package_mismatch")
 	}
-	if s := r.Signals["expectedSigner"]; s.Status == "available" && s.Value == false {
+	if s := r.Signals["expectedSigner"]; s.Status == "available" && s.Get() == false {
 		add(40, "app_signature_mismatch")
 	}
 	if r.Proof != nil {
@@ -119,7 +173,7 @@ func evaluateDevice(e *Event, r Report, history []Event, add func(int, string)) 
 
 func signalMap(r Report, key string) map[string]any {
 	if s := r.Signals[key]; s.Status == "available" {
-		if v, ok := s.Value.(map[string]any); ok {
+		if v, ok := s.Get().(map[string]any); ok {
 			return v
 		}
 	}
@@ -128,7 +182,7 @@ func signalMap(r Report, key string) map[string]any {
 
 func signalTrue(r Report, key string) bool {
 	s := r.Signals[key]
-	return s.Status == "available" && s.Value == true
+	return s.Status == "available" && s.Get() == true
 }
 
 // runtimeIntegrity scores traces of debugging, hooking, emulation and app
@@ -151,7 +205,7 @@ func runtimeIntegrity(r Report, add func(int, string)) {
 		add(15, "x86_runtime")
 	}
 	if s := r.Signals["sensors"]; s.Status == "available" {
-		sensors, _ := s.Value.([]any)
+		sensors, _ := s.Get().([]any)
 		accelerometer := false
 		for _, item := range sensors {
 			if sensor, ok := item.(map[string]any); ok && sensor["type"] == float64(1) {

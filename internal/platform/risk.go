@@ -301,7 +301,7 @@ func dimensionFor(code, source string) string {
 func rootIndicators(r Report) int {
 	roots := 0
 	for _, name := range []string{"rootBeerSuBinary", "rootBeerMagiskBinary", "rootBeerNativeSu"} {
-		if s := r.Signals[name]; s.Status == "available" && s.Value == true {
+		if s := r.Signals[name]; s.Status == "available" && s.Get() == true {
 			roots++
 		}
 	}

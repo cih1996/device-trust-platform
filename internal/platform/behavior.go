@@ -98,7 +98,7 @@ func (s *Server) updateBehavior(r Report) error {
 	if signal.Status != "available" || r.DeviceID == "" {
 		return nil
 	}
-	raw, err := json.Marshal(signal.Value)
+	raw, err := json.Marshal(signal.Get())
 	if err != nil {
 		return err
 	}

@@ -166,7 +166,7 @@ func ranked(counts map[string]int, limit int) []counted {
 
 func stringSignal(r Report, key string) string {
 	if s := r.Signals[key]; s.Status == "available" {
-		if v, ok := s.Value.(string); ok {
+		if v, ok := s.Get().(string); ok {
 			return v
 		}
 	}

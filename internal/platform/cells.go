@@ -194,8 +194,8 @@ func (e *ResourceEngine) cellSiteChecks(r Report, cells []cellObservation, gps g
 // cellIPRegion compares the cell's province with a broadband egress. Mobile
 // data egress is not compared: domestic roaming exits in the home province.
 func (e *ResourceEngine) cellIPRegion(r Report, site CellSite, ip *IPRegion, source string, add func(code, state, dimension, detail, source string, points int)) {
-	transport, _ := r.Signals["transport"].Value.(string)
-	if ip == nil || ip.CountryCode != "CN" || ip.Province == "" || transport != "wifi" || r.Signals["vpn"].Value == true {
+	transport, _ := r.Signals["transport"].Get().(string)
+	if ip == nil || ip.CountryCode != "CN" || ip.Province == "" || transport != "wifi" || r.Signals["vpn"].Get() == true {
 		return
 	}
 	province, border := locateRegion(site.Latitude, site.Longitude, e.Catalog.Regions)

@@ -231,7 +231,7 @@ func appIntegrity(r Report) AppIntegrity {
 		switch {
 		case s.Status != "available":
 			result.Signer = "unknown"
-		case s.Value == true:
+		case s.Get() == true:
 			result.Signer = "matched"
 		default:
 			result.Signer = "mismatch"

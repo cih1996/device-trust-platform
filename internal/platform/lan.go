@@ -226,7 +226,7 @@ func lanPeerRows(peers []Report) []LANPeer {
 
 func signalValue(r Report, key string) any {
 	if s := r.Signals[key]; s.Status == "available" {
-		return s.Value
+		return s.Get()
 	}
 	return nil
 }

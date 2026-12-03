@@ -33,7 +33,7 @@ const (
 
 // signerSignal compares the self-reported APK signers with the app allowlist.
 func signerSignal(signals map[string]Signal, allowed []string) Signal {
-	application, _ := signals["application"].Value.(map[string]any)
+	application, _ := signals["application"].Get().(map[string]any)
 	signers, _ := application["signers"].([]any)
 	if signals["application"].Status != "available" || len(signers) == 0 {
 		return Signal{Status: "unavailable", Reason: "no signer reported"}

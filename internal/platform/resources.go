@@ -100,7 +100,7 @@ func signalObject(r Report, name string, target any) error {
 	if !ok || s.Status != "available" {
 		return fmt.Errorf("%s: %s %s", name, s.Status, s.Reason)
 	}
-	data, err := json.Marshal(s.Value)
+	data, err := json.Marshal(s.Get())
 	if err != nil {
 		return err
 	}
@@ -239,7 +239,7 @@ func (e *ResourceEngine) Assess(r Report) (*ResourceAssessment, error) {
 		if len(mismatch) > 0 {
 			add("device_spec_mismatch", "conflict", "hardware", strings.Join(mismatch, ","), d.Source, 25)
 		}
-		fingerprint, _ := r.Signals["buildFingerprint"].Value.(string)
+		fingerprint, _ := r.Signals["buildFingerprint"].Get().(string)
 		if d.FirmwarePrefix != "" && !strings.HasPrefix(fingerprint, d.FirmwarePrefix) {
 			add("firmware_baseline", "unknown", "software", "当前固件不在应用签名基线范围", d.Source, 0)
 		} else {
@@ -329,8 +329,8 @@ func (e *ResourceEngine) Assess(r Report) (*ResourceAssessment, error) {
 	}
 	if fresh && !gps.Mock && result.IP != nil {
 		province, border := locateRegion(gps.Latitude, gps.Longitude, e.Catalog.Regions)
-		vpn := r.Signals["vpn"].Value == true
-		transport, _ := r.Signals["transport"].Value.(string)
+		vpn := r.Signals["vpn"].Get() == true
+		transport, _ := r.Signals["transport"].Get().(string)
 		if province == "" {
 			add("ip_gps_region", "unknown", "network", "定位区域不在当前地理资源覆盖内", e.Catalog.Version, 0)
 		} else if result.IP.CountryCode == "CN" && normalizeProvince(province) == normalizeProvince(result.IP.Province) {
