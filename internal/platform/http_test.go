@@ -87,9 +87,14 @@ func TestApplicationReportEventLifecycle(t *testing.T) {
 		t.Fatal(summary)
 	}
 	// Corrupt records surface their decoding failure rather than silently disappearing.
+	// Reports and events are cached once loaded, so the damage shows on the next start.
 	if err = os.WriteFile(filepath.Join(root, "events", "corrupt.json"), []byte("{"), 0600); err != nil {
 		t.Fatal(err)
 	}
+	if reopened, err = Open(root); err != nil {
+		t.Fatal(err)
+	}
+	h = (&Server{Store: reopened, AdminToken: admin}).Handler(t.TempDir())
 	request(t, h, "GET", "/api/overview", admin, nil, 500)
 }
 func TestConcurrentReportsAndMissingSignals(t *testing.T) {

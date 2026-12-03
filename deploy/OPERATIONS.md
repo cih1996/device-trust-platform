@@ -55,6 +55,8 @@ API 证书公钥若变化，须先发布包含新旧 SPKI pin 的 App/业务配�
 
 恢复数据：停止 devicetrust-platform，把 backup.log 中对应的归档解压到 `/var/lib/devicetrust`，再启动服务。
 
+平台把 reports、events 两类记录缓存在内存（首次读取时加载，之后随写入追加）。在磁盘上手动增删或修改这两类文件后，必须重启 devicetrust-platform 才会生效。
+
 ## 基站库（OpenCelliD）
 
 - 数据：`/var/lib/devicetrust/cells/460.csv.gz`，上一版保留为 `460.prev.csv.gz`。服务以 `-cell-db` 参数启动时加载，文件损坏会导致启动失败。
